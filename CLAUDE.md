@@ -12,7 +12,20 @@ Students and clubs have profiles and post to a shared feed. Clubs can also publi
 - Backend: Node.js + Express (REST API, JSON).
 - Database: PostgreSQL.
 - Auth: email + password (hashed with bcrypt), email verification, role checks on the server. JWT or sessions (decide when we reach auth).
-- Suggested layout: `client/` (React) and `server/` (Express). Move the current Vite app into `client/` when the backend starts.
+- Layout: `client/` (React) and `server/` (Express), each with its own `package.json`. See Architecture.
+
+## Architecture (decided 2026-12-13): modular monolith
+
+One server, one database, split into feature modules with clear boundaries.
+
+- Backend: `server/src/modules/<feature>/` (for example `auth`, `profiles`, `posts`, `feed`, `news`, `moderation`, `tawasul`). Each module has:
+  - `<feature>.routes.js`: HTTP layer. Reads the request, validates input, calls the service, sends the response.
+  - `<feature>.service.js`: business logic and rules (permissions, what happens when).
+  - `<feature>.repository.js`: the only place with SQL for this module's tables.
+- `server/src/shared/`: code used by every module (database connection pool, auth middleware, error handling, config).
+- `server/src/index.js` mounts each module's router under its own path, for example `/api/posts`.
+- One PostgreSQL database, but each module owns its tables. A module never queries another module's tables directly; it calls that module's service instead.
+- Frontend mirrors it: `client/src/features/<feature>/` (components, hooks, API calls for that feature) and `client/src/shared/` (common UI components, styles, API client).
 
 ## Roles
 
