@@ -76,6 +76,15 @@ Vertical slice first: sign up, post, see it in the feed.
 Priority: M = Must, S = Should, C = Could.
 
 Auth: FR-1 register with KSU email only (M); FR-2 email verification (M); FR-3 login/logout/reset password (M); FR-4 one role per account (M); FR-5 request a Club account, Admin approves (S).
+
+Password policy (decided 2026-12-14, based on NIST SP 800-63B-4), checked on the server at sign up and password reset:
+
+- Minimum 12 characters (Basil chose 12 over NIST's 15 as friendlier for students).
+- Maximum 72 bytes (bcrypt ignores anything longer), rejected with a clear message.
+- No forced composition rules (no required symbols, digits or capitals).
+- Any characters allowed, including spaces and Arabic.
+- Reject common/leaked passwords (blocklist) and passwords containing the user's email or username.
+- Rate-limit login attempts.
 Profiles: FR-6 student profile (M); FR-7 club profile (S); FR-8 edit own profile (M); FR-9 view other profiles (S); FR-10 follow clubs and students (S); FR-11 profile shows posts and a Reposts section (S); FR-12 student deletes own account (S); FR-13 club requests deletion, Admin approves (S).
 Feed: FR-14 create posts, text plus optional images (M); FR-15 College Feed and Campus Feed (M); FR-16 post appears in both (M); FR-17 newest first with pagination (M); FR-18 delete own posts (M); FR-19 like/unlike (S); FR-20 comment and view comments (S); FR-21 repost (C); FR-22 deleting a post deletes its reposts (C); FR-23 news posts with News badge (M); FR-24 filter All/Following/News only (S).
 News: FR-25 only approved clubs and Admins publish (M); FR-26 news fields (M); FR-27 publishing creates a linked feed post (M); FR-28 News section with category filter and sorting (M); FR-29 clubs edit/delete own news (S); FR-30 open news details (M).
