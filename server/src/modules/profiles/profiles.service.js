@@ -1,0 +1,33 @@
+// Business rules for accounts and profiles. The profiles module owns the
+// `users` table; other modules (like auth) call these functions instead of
+// querying `users` themselves.
+import * as repo from './profiles.repository.js'
+import { HttpError } from '../../shared/errors.js'
+
+// PostgreSQL's error code for "this would break a UNIQUE rule".
+const UNIQUE_VIOLATION = '23505'
+
+export async function createAccount({ email, passwordHash, name, username }) {
+  // Friendly checks first, so the user gets a clear message.
+  if (await repo.findIdByEmail(email)) {
+    throw new HttpError(409, 'An account with this email already exists')
+  }
+  if (await repo.findIdByUsername(username)) {
+    throw new HttpError(409, 'That username is taken')
+  }
+
+  try {
+    return await repo.insertUser({ email, passwordHash, name, username })
+  } catch (err) {
+    // Two sign ups with the same email or username at the same moment can
+    // both pass the checks above. The database's UNIQUE rule still stops
+    // the second one; turn that into the same friendly message.
+    if (err.code === UNIQUE_VIOLATION) {
+      const field = err.constraint === 'users_email_key' ? 'email' : 'username'
+      throw new HttpError(409, field === 'email'
+        ? 'An account with this email already exists'
+        : 'That username is taken')
+    }
+    throw err
+  }
+}
