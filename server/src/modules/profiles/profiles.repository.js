@@ -20,6 +20,17 @@ export async function insertUser({ email, passwordHash, name, username }) {
   return rows[0]
 }
 
+export async function findById(id) {
+  const { rows } = await query(`SELECT ${OWNER_COLUMNS} FROM users WHERE id = $1`, [id])
+  return rows[0] ?? null
+}
+
+// Only used by login: the one place that needs the password hash.
+export async function findCredentialsByEmail(email) {
+  const { rows } = await query('SELECT id, password_hash FROM users WHERE email = $1', [email])
+  return rows[0] ?? null
+}
+
 export async function findIdByEmail(email) {
   const { rows } = await query('SELECT id FROM users WHERE email = $1', [email])
   return rows[0] ?? null

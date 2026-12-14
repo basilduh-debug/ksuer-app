@@ -7,4 +7,13 @@ export const config = {
   // bcrypt work factor: each +1 doubles the time to hash (and to guess).
   // 12 takes roughly a quarter of a second, slow for attackers, fine for users.
   bcryptRounds: 12,
+
+  // How long a login lasts before the student has to log in again.
+  sessionDays: 30,
+
+  // Name of the login cookie.
+  sessionCookie: 'ksuer_session',
+
+  // In production the site runs on HTTPS, and cookies must only travel over it.
+  isProduction: process.env.NODE_ENV === 'production',
 }

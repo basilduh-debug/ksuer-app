@@ -7,6 +7,14 @@ import { HttpError } from '../../shared/errors.js'
 // PostgreSQL's error code for "this would break a UNIQUE rule".
 const UNIQUE_VIOLATION = '23505'
 
+export function getAccountById(id) {
+  return repo.findById(id)
+}
+
+export function getCredentialsByEmail(email) {
+  return repo.findCredentialsByEmail(email)
+}
+
 export async function createAccount({ email, passwordHash, name, username }) {
   // Friendly checks first, so the user gets a clear message.
   if (await repo.findIdByEmail(email)) {

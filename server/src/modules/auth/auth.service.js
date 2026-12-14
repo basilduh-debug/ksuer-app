@@ -1,8 +1,11 @@
-// Business rules for signing up and logging in.
+// Business rules for signing up, logging in and logging out.
+import { createHash, randomBytes } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { config } from '../../shared/config.js'
 import { HttpError } from '../../shared/errors.js'
 import * as profiles from '../profiles/profiles.service.js'
+import * as sessions from './sessions.repository.js'
+import * as limiter from './login-limiter.js'
 import { checkPassword, normalizePassword } from './password-policy.js'
 
 export async function signUp({ name, username, email, password }) {
@@ -21,4 +24,62 @@ export async function signUp({ name, username, email, password }) {
   // The account starts unverified (email_verified_at is empty) and as a
   // student. Email verification comes in a later step.
   return profiles.createAccount({ email, passwordHash, name, username })
+}
+
+// One message for "no such email" and "wrong password", so the login form
+// can't be used to find out which emails have accounts.
+const LOGIN_FAILED = 'Email or password is incorrect'
+
+// A real bcrypt hash of a random value. When the email doesn't exist we
+// still compare against this, so a wrong email takes as long as a wrong
+// password and the response time doesn't give the answer away either.
+const DUMMY_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), config.bcryptRounds)
+
+export async function logIn({ email, password, ip }) {
+  const wait = limiter.secondsUntilAllowed(ip, email)
+  if (wait > 0) {
+    throw new HttpError(429, `Too many failed attempts. Try again in ${Math.ceil(wait / 60)} minutes.`)
+  }
+
+  const account = await profiles.getCredentialsByEmail(email)
+  const passwordMatches = await bcrypt.compare(
+    normalizePassword(password),
+    account?.password_hash ?? DUMMY_HASH,
+  )
+
+  if (!account || !passwordMatches) {
+    limiter.recordFailure(ip, email)
+    throw new HttpError(401, LOGIN_FAILED)
+  }
+
+  limiter.clearFailures(ip, email)
+  await sessions.deleteExpiredSessions(account.id)
+
+  const { token, expiresAt } = await createSession(account.id)
+  const user = await profiles.getAccountById(account.id)
+  return { token, expiresAt, user }
+}
+
+export async function logOut(token) {
+  if (token) await sessions.deleteSession(hashToken(token))
+}
+
+// Returns the logged-in user for a cookie token, or null.
+export async function getUserForToken(token) {
+  if (!token) return null
+  const userId = await sessions.findActiveSessionUserId(hashToken(token))
+  return userId ? profiles.getAccountById(userId) : null
+}
+
+// The token is 32 random bytes: impossible to guess. The browser gets the
+// token itself; the database only gets its SHA-256 hash.
+async function createSession(userId) {
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + config.sessionDays * 24 * 60 * 60 * 1000)
+  await sessions.insertSession({ id: hashToken(token), userId, expiresAt })
+  return { token, expiresAt }
+}
+
+function hashToken(token) {
+  return createHash('sha256').update(token).digest('hex')
 }

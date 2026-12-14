@@ -4,6 +4,7 @@ import { Router } from 'express'
 import { config } from '../../shared/config.js'
 import { HttpError } from '../../shared/errors.js'
 import * as auth from './auth.service.js'
+import { requireAuth } from './auth.middleware.js'
 
 const router = Router()
 
@@ -13,6 +14,41 @@ router.post('/signup', async (req, res) => {
   const input = readSignUpBody(req.body)
   const user = await auth.signUp(input)
   res.status(201).json({ user })
+})
+
+// POST /api/auth/login
+// Body: { email, password }. On success, sets the login cookie.
+router.post('/login', async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  const password = typeof req.body?.password === 'string' ? req.body.password : ''
+  if (!email || !password) {
+    throw new HttpError(400, 'Enter your email and password')
+  }
+
+  const { token, expiresAt, user } = await auth.logIn({ email, password, ip: req.ip })
+
+  res.cookie(config.sessionCookie, token, {
+    httpOnly: true, // page JavaScript can't read it, so an XSS bug can't steal it
+    sameSite: 'lax', // other websites can't send it along with their POST requests
+    secure: config.isProduction, // HTTPS only in production
+    expires: expiresAt,
+    path: '/',
+  })
+  res.json({ user })
+})
+
+// POST /api/auth/logout
+// Deletes the session in the database and clears the cookie.
+router.post('/logout', async (req, res) => {
+  await auth.logOut(req.cookies?.[config.sessionCookie])
+  res.clearCookie(config.sessionCookie, { path: '/' })
+  res.status(204).end()
+})
+
+// GET /api/auth/me
+// Who am I? The client calls this on page load to know if you're logged in.
+router.get('/me', requireAuth, (req, res) => {
+  res.json({ user: req.user })
 })
 
 // Picks ONLY the fields sign up needs, cleans them, and checks their shape.
