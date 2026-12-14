@@ -11,7 +11,7 @@ Students and clubs have profiles and post to a shared feed. Clubs can also publi
 - Frontend: React (Vite), JavaScript. Project folder: `C:\dev\ksuer-app`.
 - Backend: Node.js + Express (REST API, JSON).
 - Database: PostgreSQL.
-- Auth: email + password (hashed with bcrypt), email verification, role checks on the server. JWT or sessions (decide when we reach auth).
+- Auth: email + password (hashed with bcrypt), email verification, role checks on the server. Sessions, not JWT (decided 2026-12-14): a random token in an httpOnly cookie, only its SHA-256 hash stored in the `sessions` table, so logout, bans and account deletion take effect immediately. The `requireAuth` middleware lives in `modules/auth/auth.middleware.js` because it needs the auth module's sessions; other modules import it from there.
 - Layout: `client/` (React) and `server/` (Express), each with its own `package.json`. See Architecture.
 
 ## Architecture (decided 2026-12-13): modular monolith
@@ -22,7 +22,7 @@ One server, one database, split into feature modules with clear boundaries.
   - `<feature>.routes.js`: HTTP layer. Reads the request, validates input, calls the service, sends the response.
   - `<feature>.service.js`: business logic and rules (permissions, what happens when).
   - `<feature>.repository.js`: the only place with SQL for this module's tables.
-- `server/src/shared/`: code used by every module (database connection pool, auth middleware, error handling, config).
+- `server/src/shared/`: code used by every module (database connection pool, error handling, config).
 - `server/src/index.js` mounts each module's router under its own path, for example `/api/posts`.
 - One PostgreSQL database, but each module owns its tables. A module never queries another module's tables directly; it calls that module's service instead.
 - Frontend mirrors it: `client/src/features/<feature>/` (components, hooks, API calls for that feature) and `client/src/shared/` (common UI components, styles, API client).

@@ -49,7 +49,7 @@ flowchart TB
         INDEX --> PR_R & PO_R & FE_R & TA_R
         FE_S -. "asks for posts" .-> PO_S
 
-        SHARED["shared/<br/>db connection · auth middleware · error handling"]
+        SHARED["shared/<br/>db connection · error handling · config"]
     end
 
     PR_Repo & PO_Repo & FE_Repo & TA_Repo --> SHARED
@@ -62,7 +62,7 @@ flowchart TB
 - **Routes:** the HTTP entry point of a module. Reads the request, validates input, returns the response.
 - **Service:** the business rules, such as who may do what and what happens next.
 - **Repository:** the only place with SQL for the module's own tables.
-- **Shared:** code every module uses: database connection, auth middleware, error handling.
+- **Shared:** code every module uses: database connection, error handling, config.
 - **Database:** one PostgreSQL database where each module owns its own tables.
 
 **Modules**
@@ -75,7 +75,7 @@ flowchart TB
 ```
 server/src/
   index.js              # creates the app and mounts each module's router (/api/posts, ...)
-  shared/               # used by all modules: db connection, auth middleware, errors, config
+  shared/               # used by all modules: db connection, errors, config
   modules/
     posts/
       posts.routes.js       # HTTP: read request, validate, call service, send response
