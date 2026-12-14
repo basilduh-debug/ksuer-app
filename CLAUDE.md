@@ -121,3 +121,10 @@ User opens app, logged in and verified (else login). Choose College or Campus fe
 - Never mutate state. Use spread, `map`, and `filter` to make new arrays and objects.
 - Use `key` on list items, unique per item (for example `${type}-${id}`).
 - Commit after each working step with a clear message.
+- Claude commits each finished step itself on the feature branch, only after `npm test` passes, and never pushes without asking (decided 2026-12-14).
+
+## Testing (decided 2026-12-14)
+
+- Write automated tests only for critical areas: anything that takes user input or creates, changes or deletes data, especially user data (auth, profiles, posts, comments, uploads, follows, admin and moderation actions). Cover the security rules there (permissions, validation, mass assignment, SQL injection).
+- Purely visual UI, layout, styling and static content need minimal tests or none. No component snapshot tests.
+- Server tests use Node's built-in test runner (`npm test` in `server/`) against the separate `ksuer_test` database, never the real one.
