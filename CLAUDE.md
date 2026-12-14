@@ -128,3 +128,7 @@ User opens app, logged in and verified (else login). Choose College or Campus fe
 - Write automated tests only for critical areas: anything that takes user input or creates, changes or deletes data, especially user data (auth, profiles, posts, comments, uploads, follows, admin and moderation actions). Cover the security rules there (permissions, validation, mass assignment, SQL injection).
 - Purely visual UI, layout, styling and static content need minimal tests or none. No component snapshot tests.
 - Server tests use Node's built-in test runner (`npm test` in `server/`) against the separate `ksuer_test` database, never the real one.
+- All tests must pass before a step counts as done and is committed.
+- Every bug fix adds one test that reproduces the bug, so it can't come back.
+- Tests always use the test database (`ksuer_test`), never real data.
+- Keep it lean: one or two tests per behaviour, no tests for styling or simple display.
