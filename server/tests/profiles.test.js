@@ -97,13 +97,13 @@ describe('GET /api/profiles/colleges', () => {
 
 describe('PATCH /api/profiles/me', () => {
   it('updates the fields that were sent and keeps the rest', async () => {
-    const res = await editMe({ bio: 'First year, looking for study buddies', college: 'ccis', major: 'Software Engineering' })
+    const res = await editMe({ bio: 'First year, looking for study buddies', college: 'ccis', major: 'software-engineering' })
     assert.equal(res.status, 200)
 
     const { user } = await res.json()
     assert.equal(user.bio, 'First year, looking for study buddies')
     assert.equal(user.college, 'ccis')
-    assert.equal(user.major, 'Software Engineering')
+    assert.equal(user.major, 'software-engineering')
     assert.equal(user.name, 'Sara Ahmed') // not sent, unchanged
   })
 
@@ -142,6 +142,30 @@ describe('PATCH /api/profiles/me', () => {
     const res = await editMe({ college: 'hogwarts' })
     assert.equal(res.status, 400)
     assert.ok((await res.json()).details.college)
+  })
+
+  it("rejects a major that isn't in the chosen college", async () => {
+    const res = await editMe({ college: 'medicine', major: 'software-engineering' })
+    assert.equal(res.status, 400)
+    assert.ok((await res.json()).details.major)
+  })
+
+  it("checks a new major against the student's saved college", async () => {
+    await editMe({ college: 'ccis' })
+    assert.equal((await editMe({ major: 'computer-science' })).status, 200)
+    assert.equal((await editMe({ major: 'civil-engineering' })).status, 400)
+  })
+
+  it('rejects a major before a college is picked', async () => {
+    const res = await editMe({ major: 'computer-science' })
+    assert.equal(res.status, 400)
+  })
+
+  it("clears the old major when the college changes and it doesn't fit", async () => {
+    await editMe({ college: 'ccis', major: 'software-engineering' })
+    const { user } = await (await editMe({ college: 'engineering' })).json()
+    assert.equal(user.college, 'engineering')
+    assert.equal(user.major, null)
   })
 
   it('rejects a bio over 160 characters, counting Arabic letters as one each', async () => {

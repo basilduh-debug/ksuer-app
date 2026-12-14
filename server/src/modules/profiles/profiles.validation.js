@@ -16,8 +16,10 @@ export function bioError(bio) {
   return [...bio].length <= 160 ? null : 'Bio must be 160 characters or less'
 }
 
+// Only the shape here; whether it belongs to the college is checked in
+// profiles.service.js, which knows the student's current college.
 export function majorError(major) {
-  return major.length <= 60 ? null : 'Major must be 60 characters or less'
+  return /^[a-z0-9-]{1,60}$/.test(major) ? null : 'Pick a major from the list'
 }
 
 export function collegeError(college) {

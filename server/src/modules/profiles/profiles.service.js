@@ -3,6 +3,7 @@
 // querying `users` themselves.
 import * as repo from './profiles.repository.js'
 import { HttpError } from '../../shared/errors.js'
+import { isMajorOf } from './colleges.js'
 
 // PostgreSQL's error code for "this would break a UNIQUE rule".
 const UNIQUE_VIOLATION = '23505'
@@ -30,7 +31,11 @@ export async function getProfile(username, viewer) {
   return { ...profile, is_me: viewer?.id === profile.id }
 }
 
-export async function updateMyProfile(userId, changes) {
+// `me` is the logged-in user (req.user), with their current college and major.
+export async function updateMyProfile(me, changes) {
+  const userId = me.id
+  changes = matchMajorToCollege(me, changes)
+
   if (changes.username) {
     const owner = await repo.findIdByUsername(changes.username)
     if (owner && owner.id !== userId) throw new HttpError(409, 'That username is taken')
@@ -41,6 +46,27 @@ export async function updateMyProfile(userId, changes) {
     if (err.code === UNIQUE_VIOLATION) throw new HttpError(409, 'That username is taken')
     throw err
   }
+}
+
+// A major must belong to the student's college: the one being saved now,
+// or their current one if the college isn't changing.
+function matchMajorToCollege(me, changes) {
+  const college = 'college' in changes ? changes.college : me.college
+  const result = { ...changes }
+
+  if (result.major) {
+    if (!college) {
+      throw new HttpError(400, 'Pick your college first', { major: 'Pick your college first' })
+    }
+    if (!isMajorOf(college, result.major)) {
+      throw new HttpError(400, "That major isn't in your college", { major: "That major isn't in your college" })
+    }
+  } else if ('college' in changes && !('major' in changes) && me.major && !isMajorOf(college, me.major)) {
+    // Changing college without picking a new major: the old major no
+    // longer fits, so clear it instead of keeping a wrong pair.
+    result.major = null
+  }
+  return result
 }
 
 export async function createAccount({ email, passwordHash, name, username }) {

@@ -11,7 +11,7 @@ const router = Router()
 router.use(requireAuth)
 
 // GET /api/profiles/colleges
-// The list for the college picker (id, English and Arabic name).
+// The lists for the college and major pickers (ids, English and Arabic names).
 router.get('/colleges', (req, res) => {
   res.json({ colleges: COLLEGES })
 })
@@ -20,7 +20,7 @@ router.get('/colleges', (req, res) => {
 // Body: any of { name, username, bio, college, major }. Only fields sent change.
 router.patch('/me', async (req, res) => {
   const changes = readProfileChanges(req.body)
-  const user = await profiles.updateMyProfile(req.user.id, changes)
+  const user = await profiles.updateMyProfile(req.user, changes)
   res.json({ user })
 })
 
