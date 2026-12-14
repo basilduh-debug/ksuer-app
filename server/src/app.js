@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser'
 import { query } from './shared/db.js'
 import { errorHandler } from './shared/errors.js'
 import authRoutes from './modules/auth/auth.routes.js'
+import profilesRoutes from './modules/profiles/profiles.routes.js'
 import { loadUser } from './modules/auth/auth.middleware.js'
 
 export const app = express()
@@ -32,6 +33,7 @@ app.get('/api/health', async (req, res) => {
 
 // Feature modules
 app.use('/api/auth', authRoutes)
+app.use('/api/profiles', profilesRoutes)
 
 // Unknown /api routes
 app.use('/api', (req, res) => {

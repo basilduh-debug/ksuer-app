@@ -23,6 +23,26 @@ export function markEmailVerified(id) {
   return repo.markEmailVerified(id)
 }
 
+export async function getProfile(username, viewer) {
+  const profile = await repo.findPublicByUsername(username)
+  if (!profile) throw new HttpError(404, 'No student with that username')
+  // Counts (posts, followers, following) arrive with the feed and follows.
+  return { ...profile, is_me: viewer?.id === profile.id }
+}
+
+export async function updateMyProfile(userId, changes) {
+  if (changes.username) {
+    const owner = await repo.findIdByUsername(changes.username)
+    if (owner && owner.id !== userId) throw new HttpError(409, 'That username is taken')
+  }
+  try {
+    return await repo.updateProfile(userId, changes)
+  } catch (err) {
+    if (err.code === UNIQUE_VIOLATION) throw new HttpError(409, 'That username is taken')
+    throw err
+  }
+}
+
 export async function createAccount({ email, passwordHash, name, username }) {
   // Friendly checks first, so the user gets a clear message.
   if (await repo.findIdByEmail(email)) {

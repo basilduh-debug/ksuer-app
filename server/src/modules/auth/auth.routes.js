@@ -5,6 +5,7 @@ import { config } from '../../shared/config.js'
 import { HttpError } from '../../shared/errors.js'
 import * as auth from './auth.service.js'
 import { requireAuth } from './auth.middleware.js'
+import { nameError, usernameError } from '../profiles/profiles.validation.js'
 
 const router = Router()
 
@@ -81,12 +82,8 @@ function readSignUpBody(body) {
   // Passwords are not trimmed: a space at the end is part of the password.
   const password = typeof body?.password === 'string' ? body.password : ''
 
-  if (name.length < 1 || name.length > 50) {
-    errors.name = 'Name must be 1 to 50 characters'
-  }
-  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-    errors.username = 'Username must be 3 to 20 characters: letters, numbers or _'
-  }
+  if (nameError(name)) errors.name = nameError(name)
+  if (usernameError(username)) errors.username = usernameError(username)
   const domain = config.allowedEmailDomain
   if (!email.endsWith(`@${domain}`) || !/^[^\s@]+@[^\s@]+$/.test(email)) {
     errors.email = `Use your KSU student email (@${domain})`

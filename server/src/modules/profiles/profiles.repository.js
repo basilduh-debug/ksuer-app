@@ -9,6 +9,37 @@ const OWNER_COLUMNS = `
   email_verified_at, created_at
 `
 
+// Columns anyone logged in may see on someone's profile. No email: students'
+// emails contain their student number, so they stay private.
+const PUBLIC_COLUMNS = `
+  id, role, name, username, college, major, bio, avatar_url, created_at
+`
+
+// The only columns updateProfile may touch. Column names can't be sent as
+// $1 parameters, so they must come from this fixed list, never from the request.
+const EDITABLE_COLUMNS = ['name', 'username', 'college', 'major', 'bio']
+
+export async function findPublicByUsername(username) {
+  const { rows } = await query(`SELECT ${PUBLIC_COLUMNS} FROM users WHERE username = $1`, [username])
+  return rows[0] ?? null
+}
+
+// changes: an object like { bio: 'Hi', college: 'ccis' }
+export async function updateProfile(id, changes) {
+  const columns = Object.keys(changes).filter((c) => EDITABLE_COLUMNS.includes(c))
+  if (columns.length === 0) return findById(id)
+
+  // Builds "name = $2, bio = $3": names from our list, values as parameters.
+  const setClause = columns.map((column, i) => `${column} = $${i + 2}`).join(', ')
+  const { rows } = await query(
+    `UPDATE users SET ${setClause}, updated_at = now()
+     WHERE id = $1
+     RETURNING ${OWNER_COLUMNS}`,
+    [id, ...columns.map((c) => changes[c])],
+  )
+  return rows[0] ?? null
+}
+
 export async function insertUser({ email, passwordHash, name, username }) {
   // `role` is not inserted here, so the database default ('student') always applies.
   const { rows } = await query(
