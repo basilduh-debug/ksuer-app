@@ -19,8 +19,9 @@ after(async () => {
 beforeEach(async () => {
   await resetDatabase()
   resetLoginLimiter()
-  // Every test starts with one existing account
+  // Every test starts with one existing, verified account
   await post('/api/auth/signup', account)
+  await pool.query('UPDATE users SET email_verified_at = now()')
 })
 
 const account = {
@@ -97,6 +98,18 @@ describe('POST /api/auth/login', () => {
     const res = await logIn()
     assert.equal(res.status, 429)
     assert.match((await res.json()).error, /Too many failed attempts/)
+  })
+
+  it('refuses an unverified account, but only after the password is right', async () => {
+    await pool.query('UPDATE users SET email_verified_at = NULL')
+
+    const right = await logIn()
+    assert.equal(right.status, 403)
+    assert.equal((await right.json()).details.code, 'EMAIL_NOT_VERIFIED')
+    assert.equal(sessionCookieFrom(right), undefined)
+
+    // A wrong password still gets the normal 401, revealing nothing
+    assert.equal((await logIn(account.email, 'not my password at all')).status, 401)
   })
 
   it('rejects a missing email or password', async () => {

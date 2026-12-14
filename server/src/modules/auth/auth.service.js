@@ -4,7 +4,9 @@ import bcrypt from 'bcrypt'
 import { config } from '../../shared/config.js'
 import { HttpError } from '../../shared/errors.js'
 import * as profiles from '../profiles/profiles.service.js'
+import { sendEmail } from '../../shared/mailer.js'
 import * as sessions from './sessions.repository.js'
+import * as verifications from './verifications.repository.js'
 import * as limiter from './login-limiter.js'
 import { checkPassword, normalizePassword } from './password-policy.js'
 
@@ -22,8 +24,45 @@ export async function signUp({ name, username, email, password }) {
   const passwordHash = await bcrypt.hash(password, config.bcryptRounds)
 
   // The account starts unverified (email_verified_at is empty) and as a
-  // student. Email verification comes in a later step.
-  return profiles.createAccount({ email, passwordHash, name, username })
+  // student. It can't log in until the emailed link is opened.
+  const user = await profiles.createAccount({ email, passwordHash, name, username })
+  await sendVerificationEmail(user)
+  return user
+}
+
+// Opening the emailed link sends its token here.
+export async function verifyEmail(token) {
+  const userId = token ? await verifications.consumeVerification(hashToken(token)) : null
+  if (!userId) {
+    throw new HttpError(400, 'This link is invalid or has expired. Request a new one from the login page.')
+  }
+  return profiles.markEmailVerified(userId)
+}
+
+// Always answers the same way, whether or not the email has an account,
+// so this can't be used to find out who is registered.
+export async function resendVerification(email) {
+  const account = await profiles.getVerificationStatusByEmail(email)
+  if (!account || account.email_verified_at) return
+
+  // At most one email a minute per account, so nobody can flood an inbox.
+  const lastSent = await verifications.lastSentAt(account.id)
+  if (lastSent && Date.now() - new Date(lastSent).getTime() < 60 * 1000) return
+
+  await sendVerificationEmail(account)
+}
+
+async function sendVerificationEmail(user) {
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + config.verificationHours * 60 * 60 * 1000)
+  await verifications.replaceVerification({ tokenHash: hashToken(token), userId: user.id, expiresAt })
+
+  const link = `${config.appUrl}/verify-email?token=${token}`
+  await sendEmail({
+    to: user.email,
+    subject: 'Verify your KSUer email',
+    text: `Welcome to KSUer!\n\nOpen this link to verify your email:\n${link}\n\nIt works for ${config.verificationHours} hours. If you didn't sign up, ignore this email.`,
+  })
 }
 
 // One message for "no such email" and "wrong password", so the login form
@@ -53,6 +92,15 @@ export async function logIn({ email, password, ip }) {
   }
 
   limiter.clearFailures(ip, email)
+
+  // Checked only after the password is right, so it reveals nothing to
+  // someone who doesn't know the password (FR-2).
+  if (!account.email_verified_at) {
+    throw new HttpError(403, 'Please verify your email first. Check your inbox for the link.', {
+      code: 'EMAIL_NOT_VERIFIED',
+    })
+  }
+
   await sessions.deleteExpiredSessions(account.id)
 
   const { token, expiresAt } = await createSession(account.id)

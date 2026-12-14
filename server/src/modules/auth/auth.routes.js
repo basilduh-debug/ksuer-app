@@ -37,6 +37,23 @@ router.post('/login', async (req, res) => {
   res.json({ user })
 })
 
+// POST /api/auth/verify-email
+// Body: { token } from the emailed link. The React page at /verify-email
+// reads the token from the link and sends it here.
+router.post('/verify-email', async (req, res) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token : ''
+  const user = await auth.verifyEmail(token)
+  res.json({ user })
+})
+
+// POST /api/auth/resend-verification
+// Body: { email }. Same answer whether or not the account exists.
+router.post('/resend-verification', async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  if (email) await auth.resendVerification(email)
+  res.json({ message: 'If that account needs verifying, a new link is on its way.' })
+})
+
 // POST /api/auth/logout
 // Deletes the session in the database and clears the cookie.
 router.post('/logout', async (req, res) => {

@@ -11,6 +11,12 @@ export const config = {
   // How long a login lasts before the student has to log in again.
   sessionDays: 30,
 
+  // How long an email verification link works.
+  verificationHours: 24,
+
+  // Address of the React app, used to build links in emails.
+  appUrl: process.env.APP_URL || 'http://localhost:5173',
+
   // Name of the login cookie.
   sessionCookie: 'ksuer_session',
 

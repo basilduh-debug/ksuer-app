@@ -15,6 +15,14 @@ export function getCredentialsByEmail(email) {
   return repo.findCredentialsByEmail(email)
 }
 
+export function getVerificationStatusByEmail(email) {
+  return repo.findVerificationStatusByEmail(email)
+}
+
+export function markEmailVerified(id) {
+  return repo.markEmailVerified(id)
+}
+
 export async function createAccount({ email, passwordHash, name, username }) {
   // Friendly checks first, so the user gets a clear message.
   if (await repo.findIdByEmail(email)) {
