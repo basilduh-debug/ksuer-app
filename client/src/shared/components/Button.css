@@ -58,3 +58,8 @@
     transform: rotate(360deg);
   }
 }
+
+/* Links that look like buttons (e.g. "Log in" after verifying) */
+a.button {
+  text-decoration: none;
+}

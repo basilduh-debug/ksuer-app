@@ -1,14 +1,24 @@
 import { useId } from 'react'
 import './TextField.css'
 
-// A labelled input (or textarea with `multiline`) with an optional hint and
-// error. The error is linked to the input so screen readers announce it.
-export default function TextField({ label, hint, error, multiline = false, children, ...inputProps }) {
+// A labelled form control with an optional hint and error. The hint and
+// error are linked to the control so screen readers announce them.
+//   as="input" (default) | "select" (pass selectOptions) | multiline for a textarea
+export default function TextField({
+  label,
+  hint,
+  error,
+  as = 'input',
+  multiline = false,
+  selectOptions = [],
+  children,
+  ...controlProps
+}) {
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
   const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined
-  const Input = multiline ? 'textarea' : 'input'
+  const Control = multiline ? 'textarea' : as
 
   return (
     <div className={`field${error ? ' field--error' : ''}`}>
@@ -16,13 +26,21 @@ export default function TextField({ label, hint, error, multiline = false, child
         {label}
       </label>
       <div className="field__control">
-        <Input
+        <Control
           id={id}
           className="field__input"
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          {...inputProps}
-        />
+          {...controlProps}
+        >
+          {Control === 'select'
+            ? selectOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))
+            : undefined}
+        </Control>
         {children}
       </div>
       {hint && (

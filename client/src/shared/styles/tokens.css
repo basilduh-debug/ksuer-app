@@ -18,7 +18,8 @@
   --tag: #52b2bf;
   --tint: rgba(21, 30, 61, 0.08); /* quiet fills on surfaces */
   --line: rgba(21, 30, 61, 0.18); /* input borders */
-  --danger: #d64550;
+  --danger: #d64550; /* borders and the liked heart */
+  --danger-text: #a8323c; /* darker, so small error text passes 4.5:1 contrast on ivory */
   --success: #1f7a4d;
   --focus: #151e3d;
 

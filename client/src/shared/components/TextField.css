@@ -69,5 +69,5 @@ select.field__input {
 .field__error {
   font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--danger);
+  color: var(--danger-text);
 }
