@@ -1,0 +1,72 @@
+/*
+  KSUer design tokens (see DESIGN.md). Every color, size and timing in the
+  app comes from these variables, so the whole look can change in one place.
+
+  Two layers:
+  - page: the blue negative space with white river lines
+  - surface: ivory cards and buttons sitting on top of it
+*/
+
+:root {
+  /* Light mode */
+  --page: #52b2bf;
+  --page-shade: #2f8794; /* soft shadow under each river line */
+  --surface: #ffffe3;
+  --ink: #151e3d; /* text on surfaces (navy in both modes) */
+  --ink-muted: #4a5372;
+  --on-page: #151e3d; /* text sitting directly on the page */
+  --tag: #52b2bf;
+  --tint: rgba(21, 30, 61, 0.08); /* quiet fills on surfaces */
+  --line: rgba(21, 30, 61, 0.18); /* input borders */
+  --danger: #d64550;
+  --success: #1f7a4d;
+  --focus: #151e3d;
+
+  /* Type: one family for Arabic and English */
+  --font: 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', sans-serif;
+  --text-xs: 0.8125rem; /* 13px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-md: 0.9375rem; /* 15px */
+  --text-lg: 1.375rem; /* 22px */
+  --text-xl: 1.75rem; /* 28px */
+
+  /* Space: a 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Motion: short and soft (DESIGN.md) */
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --fast: 180ms;
+  --medium: 300ms;
+
+  color-scheme: light;
+}
+
+/* Dark mode: chosen in the app, or following the system when not chosen */
+:root[data-theme='dark'] {
+  --page: #151e3d;
+  --page-shade: #0b1129;
+  --surface: #e5e1d5;
+  --on-page: #e5e1d5;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --page: #151e3d;
+    --page-shade: #0b1129;
+    --surface: #e5e1d5;
+    --on-page: #e5e1d5;
+    color-scheme: dark;
+  }
+}

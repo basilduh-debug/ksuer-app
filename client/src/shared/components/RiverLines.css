@@ -1,0 +1,23 @@
+.river-lines {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.river-lines__shade {
+  stroke: var(--page-shade);
+}
+
+.river-lines__lane {
+  stroke: #ffffff;
+  opacity: 0.9;
+}
+
+/* Fade the lines in below the top area, so text placed directly on the
+   page (logo, headings) never sits on top of them. */
+.river-lines--clear-top {
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 120px, #000 240px);
+}
