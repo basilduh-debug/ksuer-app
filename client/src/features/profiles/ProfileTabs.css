@@ -1,7 +1,19 @@
+.profile-tabs {
+  padding-top: var(--space-4);
+}
+
+/* Unlike the feed tabs (which sit in the clear top of the page), these sit
+   in the middle of the river lines. A solid page-colored track behind them
+   keeps the unselected label readable instead of lost in the lines. */
 .profile-tabs__list {
   display: flex;
-  gap: var(--space-2);
-  padding: var(--space-4) 6px var(--space-3);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  transition: background-color 400ms ease;
 }
 
 /* Styled like the College / Campus feed tabs: the active one becomes ivory */
