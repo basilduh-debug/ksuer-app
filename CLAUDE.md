@@ -11,7 +11,7 @@ Students and clubs have profiles and post to a shared feed. Clubs can also publi
 - Frontend: React (Vite), JavaScript. Project folder: `C:\dev\ksuer-app`.
 - Backend: Node.js + Express (REST API, JSON).
 - Database: PostgreSQL.
-- Auth: email + password (hashed with bcrypt), email verification, role checks on the server. JWT or sessions (decide when we reach auth).
+- Auth: email + password (hashed with bcrypt), email verification, role checks on the server. Sessions, not JWT (decided 2026-12-14): a random token in an httpOnly cookie, only its SHA-256 hash stored in the `sessions` table, so logout, bans and account deletion take effect immediately. The `requireAuth` middleware lives in `modules/auth/auth.middleware.js` because it needs the auth module's sessions; other modules import it from there.
 - Layout: `client/` (React) and `server/` (Express), each with its own `package.json`. See Architecture.
 
 ## Architecture (decided 2026-12-13): modular monolith
@@ -22,7 +22,7 @@ One server, one database, split into feature modules with clear boundaries.
   - `<feature>.routes.js`: HTTP layer. Reads the request, validates input, calls the service, sends the response.
   - `<feature>.service.js`: business logic and rules (permissions, what happens when).
   - `<feature>.repository.js`: the only place with SQL for this module's tables.
-- `server/src/shared/`: code used by every module (database connection pool, auth middleware, error handling, config).
+- `server/src/shared/`: code used by every module (database connection pool, error handling, config).
 - `server/src/index.js` mounts each module's router under its own path, for example `/api/posts`.
 - One PostgreSQL database, but each module owns its tables. A module never queries another module's tables directly; it calls that module's service instead.
 - Frontend mirrors it: `client/src/features/<feature>/` (components, hooks, API calls for that feature) and `client/src/shared/` (common UI components, styles, API client).
@@ -76,6 +76,15 @@ Vertical slice first: sign up, post, see it in the feed.
 Priority: M = Must, S = Should, C = Could.
 
 Auth: FR-1 register with KSU email only (M); FR-2 email verification (M); FR-3 login/logout/reset password (M); FR-4 one role per account (M); FR-5 request a Club account, Admin approves (S).
+
+Password policy (decided 2026-12-14, based on NIST SP 800-63B-4), checked on the server at sign up and password reset:
+
+- Minimum 12 characters (Basil chose 12 over NIST's 15 as friendlier for students).
+- Maximum 72 bytes (bcrypt ignores anything longer), rejected with a clear message.
+- No forced composition rules (no required symbols, digits or capitals).
+- Any characters allowed, including spaces and Arabic.
+- Reject common/leaked passwords (blocklist) and passwords containing the user's email or username.
+- Rate-limit login attempts.
 Profiles: FR-6 student profile (M); FR-7 club profile (S); FR-8 edit own profile (M); FR-9 view other profiles (S); FR-10 follow clubs and students (S); FR-11 profile shows posts and a Reposts section (S); FR-12 student deletes own account (S); FR-13 club requests deletion, Admin approves (S).
 Feed: FR-14 create posts, text plus optional images (M); FR-15 College Feed and Campus Feed (M); FR-16 post appears in both (M); FR-17 newest first with pagination (M); FR-18 delete own posts (M); FR-19 like/unlike (S); FR-20 comment and view comments (S); FR-21 repost (C); FR-22 deleting a post deletes its reposts (C); FR-23 news posts with News badge (M); FR-24 filter All/Following/News only (S).
 News: FR-25 only approved clubs and Admins publish (M); FR-26 news fields (M); FR-27 publishing creates a linked feed post (M); FR-28 News section with category filter and sorting (M); FR-29 clubs edit/delete own news (S); FR-30 open news details (M).
@@ -112,3 +121,14 @@ User opens app, logged in and verified (else login). Choose College or Campus fe
 - Never mutate state. Use spread, `map`, and `filter` to make new arrays and objects.
 - Use `key` on list items, unique per item (for example `${type}-${id}`).
 - Commit after each working step with a clear message.
+- Claude commits each finished step itself on the feature branch, only after `npm test` passes, and never pushes without asking (decided 2026-12-14).
+
+## Testing (decided 2026-12-14)
+
+- Write automated tests only for critical areas: anything that takes user input or creates, changes or deletes data, especially user data (auth, profiles, posts, comments, uploads, follows, admin and moderation actions). Cover the security rules there (permissions, validation, mass assignment, SQL injection).
+- Purely visual UI, layout, styling and static content need minimal tests or none. No component snapshot tests.
+- Server tests use Node's built-in test runner (`npm test` in `server/`) against the separate `ksuer_test` database, never the real one.
+- All tests must pass before a step counts as done and is committed.
+- Every bug fix adds one test that reproduces the bug, so it can't come back.
+- Tests always use the test database (`ksuer_test`), never real data.
+- Keep it lean: one or two tests per behaviour, no tests for styling or simple display.

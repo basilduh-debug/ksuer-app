@@ -1,0 +1,75 @@
+.profile-page {
+  min-height: 100vh;
+  padding: 0 14px var(--space-8);
+}
+
+.profile-page__top {
+  max-width: 600px;
+  margin: 0 auto;
+  height: 150px; /* empty cover space with river lines */
+  padding-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.profile-page__body {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.profile-page__message {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.profile-page__message h1 {
+  font-size: var(--text-lg);
+}
+
+/* Mirror direction-based icons (like Back) in Arabic */
+[dir='rtl'] .flip-rtl {
+  transform: scaleX(-1);
+  transform-origin: center;
+}
+
+.profile-skeleton {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 0 var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.profile-skeleton__avatar {
+  width: 88px;
+  height: 88px;
+  margin-top: -44px;
+  border-radius: 50%;
+  border: 4px solid var(--surface);
+  background: var(--tint);
+}
+
+.profile-skeleton__line {
+  height: 14px;
+  width: 40%;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.profile-skeleton__line--wide {
+  width: 70%;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
