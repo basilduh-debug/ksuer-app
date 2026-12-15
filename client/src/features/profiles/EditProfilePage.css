@@ -1,0 +1,48 @@
+.edit-profile {
+  min-height: 100vh;
+  padding: 0 14px var(--space-8);
+}
+
+.edit-profile__top {
+  max-width: 600px;
+  margin: 0 auto;
+  height: 88px;
+  padding-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.edit-profile__card {
+  max-width: 600px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.edit-profile__card h1 {
+  font-size: var(--text-lg);
+}
+
+.edit-profile__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.edit-profile__logout {
+  max-width: 600px;
+  margin: var(--space-4) auto 0;
+  display: flex;
+  justify-content: center;
+}
+
+.edit-profile__logout .button {
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-5);
+}
